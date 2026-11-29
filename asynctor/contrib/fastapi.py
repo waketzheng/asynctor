@@ -530,7 +530,7 @@ def runserver(
     addrport: str | int | None = None,
     port: int | None = None,
     host: str = "0.0.0.0",  # nosec:B104
-    reload: bool = False,
+    reload: bool | None = None,
     verbose: bool = False,
     docs_params: dict[str, str] | None = None,
     pre_start: PreStartFunc | None = None,
@@ -564,12 +564,12 @@ def runserver(
     Usage::
 
         from fastapi import FastAPI
-        from asynctor.contrib.fastapi import runserver
 
         app = FastAPI()
 
         if __name__ == "__main__":
-            runserver(app, reload=True)
+            from asynctor.contrib.fastapi import runserver
+            runserver(app)
     """
     if log_access_time:
         if (log_config := kw.get("log_config")) is not None:
@@ -578,6 +578,8 @@ def runserver(
         kw["log_config"] = log_config
     runner = _ServerRunner(app, docs_params, pre_start, open_browser, **kw)
     if not (args := sys.argv[1:]):
+        if reload is None:
+            reload = True
         return runner.echo_and_run(host, port, reload, echo=echo)
     try:
         import typer
@@ -586,21 +588,27 @@ def runserver(
             "You must install typer to support arguments, e.g.: pip install typer"
         ) from None
 
+    reload_arg = reload
+    addrport_arg = str(addrport) if addrport is not None else None
+    if (django_style_noreload := "--noreload") in args:
+        sys.argv[sys.argv.index(django_style_noreload)] = "--no-reload"
+
     def cli(
-        addrport: Annotated[str | None, "Optional port number, or ipaddr:port"] = typer.Argument(
-            default=addrport
+        addrport: str | None = typer.Argument(
+            addrport_arg, help="Optional port number, or ipaddr:port"
         ),
         port: int | None = port,
         host: str = host,
-        reload: bool = reload,
+        reload: bool = typer.Option(True, help="Default to True if not prod"),
         prod: bool = False,
         verbose: bool = verbose,
     ) -> None:
         secho = typer.secho if echo is None else echo
+        if reload_arg is None:
+            reload = not prod
+        elif reload_arg is False:
+            reload = False
         runner.run(addrport, port, host, reload, prod, verbose, echo=secho)
-
-    if (django_style_noreload := "--noreload") in args:
-        sys.argv[sys.argv.index(django_style_noreload)] = "--no-reload"
 
     typer.run(cli)
 

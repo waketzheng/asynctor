@@ -49,4 +49,4 @@ async def get_cached_string_from_redis(redis: AioRedisDep, key: str) -> dict[str
 
 
 if __name__ == "__main__":
-    runserver(app, reload=True)
+    runserver(app)
