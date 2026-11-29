@@ -147,7 +147,7 @@ async def test_api(client: AsyncClient):
 
 *pip install "asynctor[fastapi]"*
 ```py
-from asynctor.contrib.fastapi import add_timing_middleware, config_access_log, runserver
+from asynctor.contrib.fastapi import add_timing_middleware, config_access_log
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -156,6 +156,8 @@ add_timing_middleware(app)
 
 
 if __name__ == "__main__":
+    from asynctor.contrib.fastapi import runserver
+
     runserver()
 ```
 

@@ -1,8 +1,20 @@
 # ChangeLog
 
+### Unrelease
+
+## 0.17
+
+### [0.17.0](../../releases/tag/v0.17.0) - 2026-11-29
+
+#### Changed
+- The `reload` argument of `runserver` now defaults to `True` when `--prod` is not specified.
+
 ## 0.16
 
-### [0.16.2] Unrelease
+### [0.16.2](../../releases/tag/v0.16.2) - 2026-11-24
+
+#### Added
+- Support `asynctor[api]` for fastapi project
 
 ### [0.16.1](../../releases/tag/v0.16.1) - 2026-11-22
 
