@@ -54,14 +54,14 @@ def test_no_args(mock_uvicorn_run, mock_no_args):
     app = FastAPI()
     runserver(app)
     mock_uvicorn_run.assert_called_once_with(
-        app, host="0.0.0.0", reload=False, log_config=EXPECTED_LOG_CONFIG
+        "__main__:app", host="0.0.0.0", reload=True, log_config=EXPECTED_LOG_CONFIG
     )
 
 
 def test_no_args_no_log_time(mock_uvicorn_run, mock_no_args):
     app = FastAPI()
     runserver(app, log_access_time=False)
-    mock_uvicorn_run.assert_called_once_with(app, host="0.0.0.0", reload=False)
+    mock_uvicorn_run.assert_called_once_with("__main__:app", host="0.0.0.0", reload=True)
 
 
 class TestAsynctorPort:
@@ -74,14 +74,14 @@ class TestAsynctorPort:
         app = FastAPI()
         runserver(app)
         mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", port=9000, reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="0.0.0.0", port=9000, reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_no_args_but_port_passed(self, mock_uvicorn_run, mock_no_args, mock_port):
         app = FastAPI()
         runserver(app, port=8888)
         mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", port=8888, reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="0.0.0.0", port=8888, reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_no_args_but_port_passed_and_log_time_false(
@@ -89,7 +89,9 @@ class TestAsynctorPort:
     ):
         app = FastAPI()
         runserver(app, port=8888, log_access_time=False)
-        mock_uvicorn_run.assert_called_once_with(app, host="0.0.0.0", port=8888, reload=False)
+        mock_uvicorn_run.assert_called_once_with(
+            "__main__:app", host="0.0.0.0", port=8888, reload=True
+        )
 
     def test_with_args(self, mock_uvicorn_run, mock_port):
         opts = CliOpts(reload=True)
@@ -117,7 +119,7 @@ class TestOpenBrowser:
                 ["open", "http://127.0.0.1:8000/docs"], check=False
             )
         mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="0.0.0.0", reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_no_args_with_env(self, mock_uvicorn_run, mock_subprocess, mock_no_args, monkeypatch):
@@ -133,7 +135,7 @@ class TestOpenBrowser:
                 ["open", "http://127.0.0.1:8000/docs"], check=False
             )
         mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="0.0.0.0", reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_no_args_with_env_0(self, mock_uvicorn_run, mock_subprocess, mock_no_args, monkeypatch):
@@ -142,12 +144,15 @@ class TestOpenBrowser:
         runserver(app)
         mock_subprocess.assert_not_called()
         mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="0.0.0.0", reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_no_args_but_port_defined(self, mock_uvicorn_run, mock_subprocess, mock_no_args):
         app = FastAPI()
         runserver(app, port=9000, open_browser=True)
+        mock_uvicorn_run.assert_called_once_with(
+            "__main__:app", host="0.0.0.0", port=9000, reload=True, log_config=EXPECTED_LOG_CONFIG
+        )
         if sys.platform.lower().startswith("win"):
             mock_subprocess.assert_called_once_with(
                 ["explorer", "http://127.0.0.1:9000/docs"], check=False
@@ -156,9 +161,6 @@ class TestOpenBrowser:
             mock_subprocess.assert_called_once_with(
                 ["open", "http://127.0.0.1:9000/docs"], check=False
             )
-        mock_uvicorn_run.assert_called_once_with(
-            app, host="0.0.0.0", port=9000, reload=False, log_config=EXPECTED_LOG_CONFIG
-        )
 
     def test_no_args_but_host_defined(self, mock_uvicorn_run, mock_subprocess, mock_no_args):
         app = FastAPI()
@@ -172,13 +174,14 @@ class TestOpenBrowser:
                 ["open", "http://192.168.0.3:8000/docs"], check=False
             )
         mock_uvicorn_run.assert_called_once_with(
-            app, host="192.168.0.3", reload=False, log_config=EXPECTED_LOG_CONFIG
+            "__main__:app", host="192.168.0.3", reload=True, log_config=EXPECTED_LOG_CONFIG
         )
 
     def test_with_args(self, mock_uvicorn_run, mock_subprocess, monkeypatch):
         monkeypatch.setenv("ASYNCTOR_BROWSER", "True")
         opts = CliOpts(reload=True)
         RunServer.run(FastAPI(), echo=typer.secho, **opts.as_dict())
+        mock_uvicorn_run.assert_called_once_with("__main__:app", host="0.0.0.0", reload=True)
         if sys.platform.lower().startswith("win"):
             mock_subprocess.assert_called_once_with(
                 ["explorer", "http://127.0.0.1:8000/docs"], check=False
@@ -187,7 +190,6 @@ class TestOpenBrowser:
             mock_subprocess.assert_called_once_with(
                 ["open", "http://127.0.0.1:8000/docs"], check=False
             )
-        mock_uvicorn_run.assert_called_once_with("__main__:app", host="0.0.0.0", reload=True)
 
 
 def test_custom_echo(mocker, mock_uvicorn_run, mock_no_args):
