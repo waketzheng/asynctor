@@ -3,7 +3,7 @@ from .client import AsyncRedis
 from .timing import Timer, timeit
 from .utils import AsyncClientGenerator, AsyncTestClient, AttrDict, Shell, cache_attr
 
-__version__ = "0.16.2"
+__version__ = "0.17.0"
 __all__ = (
     "AsyncClientGenerator",
     "AsyncRedis",
