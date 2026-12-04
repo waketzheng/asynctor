@@ -638,3 +638,33 @@ def add_timing_middleware(app: FastAPI, header: str = "X-Process-Time") -> None:
             response = await call_next(request)
         response.headers[header] = f"{int(t.cost * 1000)} ms"
         return response
+
+
+class FastapiFactory:
+    @classmethod
+    def create(
+        cls,
+        title: str | None = None,
+        access_log: bool = True,
+        enable_redis: bool = False,
+        enable_timing: bool = False,
+        **kwargs,
+    ) -> FastAPI:
+        if access_log:
+            config_access_log()
+        if title is None:
+            title = cls.init_title()
+        app = FastAPI(title=title, **kwargs)
+        if enable_redis:
+            register_aioredis(app)
+        if enable_timing:
+            add_timing_middleware(app)
+        return app
+
+    @staticmethod
+    def init_title() -> str:
+        d = Path.cwd()
+        title = d.name
+        if title == "backend":
+            title = d.parent.name
+        return title
