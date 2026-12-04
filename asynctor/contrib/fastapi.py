@@ -8,13 +8,14 @@ import os
 import platform
 import re
 import sys
-from collections.abc import AsyncGenerator, Callable, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeVar, cast
 
 import uvicorn
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import _merge_lifespan_context
 
 from ..client import AsyncRedis
@@ -641,6 +642,34 @@ def add_timing_middleware(app: FastAPI, header: str = "X-Process-Time") -> None:
 
 
 class FastapiFactory:
+    """Factory for building configured ``FastAPI`` application instances.
+
+    The factory exposes a single class-level entry point, :meth:`create`, which
+    assembles a ``FastAPI`` app and enables optional features on demand, such as
+    access logging, Redis (aioredis) integration, and request-timing middleware.
+
+    All feature flags are opt-in except access logging, which is enabled by
+    default. Extra keyword arguments are passed straight through to the
+    ``FastAPI`` constructor, so the factory stays transparent to any upstream
+    API changes.
+
+    Example::
+
+        from asynctor.contrib.fastapi import FastapiFactory
+        from fastapi import FastAPI
+
+        app: FastAPI = FastapiFactory.create(
+            enable_redis=True,
+            enable_timing=True,
+            cors_origins=['my.domain.com', '127.0.0.1', 'localhost'],
+            title='My FastAPI Project',
+            version='1.0',
+            docs_url=None,
+            ... # other fastapi kwargs
+        )
+
+    """
+
     @classmethod
     def create(
         cls,
@@ -648,8 +677,40 @@ class FastapiFactory:
         access_log: bool = True,
         enable_redis: bool = False,
         enable_timing: bool = False,
+        cors_origins: Sequence[str] | Literal["*"] | None = None,
         **kwargs,
     ) -> FastAPI:
+        """Create and return a configured ``FastAPI`` application.
+
+        Args:
+            title: Title of the application. If ``None``, the title is resolved
+                through :meth:`init_title`.
+            access_log: If ``True``, configure access logging before the app is
+                instantiated. Defaults to ``True``.
+            enable_redis: If ``True``, register the aioredis integration on the
+                created app. Defaults to ``False``.
+            enable_timing: If ``True``, add the request-timing middleware to the
+                created app. Defaults to ``False``.
+            cors_origins: CORS allowed origins. If ``None``, no CORS middleware
+                is added. When a string is provided it is treated as a
+                comma-separated list of origins (e.g. ``"https://a.com,https://b.com"``,
+                or the wildcard ``"*"``); a sequence of origin strings is used
+                as-is. Defaults to ``None``.
+            **kwargs: Additional keyword arguments forwarded verbatim to the
+                ``FastAPI`` constructor.
+
+        Returns:
+            FastAPI: The newly created application instance.
+
+        Usage:
+            >>> app = FastapiFactory.create(
+            ...     title="My Service",
+            ...     enable_redis=True,
+            ...     enable_timing=True,
+            ...     cors_origins="*",
+            ... )
+
+        """
         if access_log:
             config_access_log()
         if title is None:
@@ -659,6 +720,9 @@ class FastapiFactory:
             register_aioredis(app)
         if enable_timing:
             add_timing_middleware(app)
+        if cors_origins is not None:
+            origins = cors_origins.split(",") if isinstance(cors_origins, str) else cors_origins
+            cls.add_cors_middleware(app, origins)
         return app
 
     @staticmethod
@@ -668,3 +732,13 @@ class FastapiFactory:
         if title == "backend":
             title = d.parent.name
         return title
+
+    @staticmethod
+    def add_cors_middleware(app: FastAPI, origins: Sequence[str]) -> None:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials="*" not in origins,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
