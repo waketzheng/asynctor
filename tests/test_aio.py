@@ -68,7 +68,7 @@ def test_stale_asyncio_library_state_is_ignored():
     async def foo() -> str:
         return "ok"
 
-    token = sniffio.current_async_library_cvar.set("asyncio")
+    token = sniffio.current_async_library_cvar.set("asyncio")  # ty:ignore[invalid-argument-type]
     try:
         assert current_async_library() is None
         assert run(foo) == "ok"
