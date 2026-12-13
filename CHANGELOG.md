@@ -4,6 +4,16 @@
 
 ## 0.17
 
+### [0.17.2](../../releases/tag/v0.17.2) - 2026-12-13
+
+#### Added
+- feat: support `cors_origins` for the FastAPI factory
+
+### [0.17.1](../../releases/tag/v0.17.1) - 2026-12-04
+
+#### Added
+- feat: support `app: FastAPI = FastapiFactory.create()`
+
 ### [0.17.0](../../releases/tag/v0.17.0) - 2026-11-29
 
 #### Changed
