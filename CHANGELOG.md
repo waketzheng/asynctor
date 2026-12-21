@@ -2,6 +2,12 @@
 
 ### Unrelease
 
+#### Added
+- feat: support `AsyncRedisDep` for the FastAPI entrypoint
+
+#### Changed
+- Set default timeout for AsyncRedis
+
 ## 0.17
 
 ### [0.17.2](../../releases/tag/v0.17.2) - 2026-12-13
