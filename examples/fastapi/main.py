@@ -1,25 +1,15 @@
 from __future__ import annotations
 
-from asynctor.contrib.fastapi import (
-    AioRedisDep,
-    add_timing_middleware,
-    config_access_log,
-    register_aioredis,
-    runserver,
-)
-from fastapi import FastAPI
+from asynctor.contrib.fastapi import AsyncRedisDep, FastapiFactory
 from pydantic import BaseModel
 
-app = FastAPI()
-add_timing_middleware(app)
-register_aioredis(app)
-config_access_log(app)
+app = FastapiFactory.create(enable_timing=True)
 
 
 @app.get("/redis/keys")
-async def get_redis_keys(redis: AioRedisDep) -> list[str]:
-    keys = await redis.keys()
-    return keys
+async def get_redis_keys(redis: AsyncRedisDep, pattern: str | None = None) -> list[str]:
+    _cursor, keys = await redis.scan(0, pattern, count=10)
+    return [i.decode() if isinstance(i, bytes) else i for i in keys]
 
 
 class KeyValueExpire(BaseModel):
@@ -33,13 +23,13 @@ class MsgResponse(BaseModel):
 
 
 @app.post("/redis/set", response_model=MsgResponse)
-async def cache_to_redis(redis: AioRedisDep, data: KeyValueExpire) -> dict[str, str]:
+async def cache_to_redis(redis: AsyncRedisDep, data: KeyValueExpire) -> dict[str, str]:
     await redis.set(data.key, data.value, data.expire)
     return {"msg": "OK"}
 
 
 @app.get("/redis/get")
-async def get_cached_string_from_redis(redis: AioRedisDep, key: str) -> dict[str, str | None]:
+async def get_cached_string_from_redis(redis: AsyncRedisDep, key: str) -> dict[str, str | None]:
     value = await redis.get(key)
     if isinstance(value, bytes):
         value = value.decode()
@@ -49,4 +39,6 @@ async def get_cached_string_from_redis(redis: AioRedisDep, key: str) -> dict[str
 
 
 if __name__ == "__main__":
+    from asynctor.contrib.fastapi import runserver
+
     runserver(app)

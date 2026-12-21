@@ -97,6 +97,15 @@ Example::
 AioRedis = AioRedisDep  # For compatible
 
 
+@asynccontextmanager
+async def create_redis_client() -> AsyncGenerator[AsyncRedis]:
+    async with AsyncRedis() as redis:
+        yield redis
+
+
+AsyncRedisDep = Annotated[AsyncRedis, Depends(create_redis_client, scope="lifespan")]
+
+
 def get_client_ip(request: Request) -> str:
     """Resolve the original client IP address for a request.
 

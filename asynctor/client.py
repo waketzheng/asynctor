@@ -86,7 +86,6 @@ class TimedRedis(RedisClient):
     ) -> None:
         kw.setdefault("socket_connect_timeout", 3)
         kw.setdefault("socket_timeout", 2)
-        kw.setdefault("retry_on_timeout", False)
         super().__init__(**kw)
         self._check_connection = check_connection
 
