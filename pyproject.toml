@@ -3,7 +3,7 @@ name = "asynctor"
 description = "Async functions to compare with anyio and asyncio, and toolkit to read excel with async/await."
 authors = [{ name = "Waket Zheng", email = "waketzheng@gmail.com" }]
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 dynamic = [ "version" ]
 dependencies = [
@@ -15,7 +15,6 @@ keywords = ["asyncio", "anyio", "aioredis"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Typing :: Typed",
     "Programming Language :: Python :: 3",
@@ -34,7 +33,7 @@ redis = ["redis>=5.0.0"]
 xlsx = ["pandas>=2.2.0", "openpyxl>=3.1.0"]
 testing = ["httpx2>=0.28.1", "asgi-lifespan>=2.1.0"]
 api = [
-    "fastapi>=0.115.0",
+    "fastapi>=0.120.1",
     "gunicorn>=27.0.1 ; sys_platform == 'linux'",
     "uvicorn[standard]>=0.34.3",
 ]

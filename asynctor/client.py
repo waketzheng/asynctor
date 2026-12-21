@@ -57,7 +57,7 @@ class RedisClient(Redis):  # ty: ignore[unsupported-base]
         if host parameter not explicitly set.
 
         Example::
-            ```
+
             import os
             os.environ['REDIS_HOST'] = '192.168.0.2'
             r = RedisClient()
@@ -65,7 +65,7 @@ class RedisClient(Redis):  # ty: ignore[unsupported-base]
 
             r = RedisClient(host='127.0.0.1')
             assert r.connection_pool.connection_kwargs['host'] == '127.0.0.1'
-            ```
+
         """
         default_host = ("localhost", "127.0.0.1")
         if "host" not in kw and (host := os.getenv("REDIS_HOST")) and host not in default_host:
@@ -80,7 +80,26 @@ class RedisClient(Redis):  # ty: ignore[unsupported-base]
         super().__init__(**kw)
 
 
-class AsyncRedis(RedisClient):
+class TimedRedis(RedisClient):
+    def __init__(
+        self, check_connection: bool = True, **kw: Annotated[Any, "Same as redis.asyncio.Redis"]
+    ) -> None:
+        kw.setdefault("socket_connect_timeout", 3)
+        kw.setdefault("socket_timeout", 2)
+        kw.setdefault("retry_on_timeout", False)
+        super().__init__(**kw)
+        self._check_connection = check_connection
+
+    async def __aenter__(self) -> Self:
+        if not hasattr(self, "aclose"):
+            ensure_redis_is_installed()
+        # Check connection when app startup
+        if self._check_connection:
+            await self.ping()
+        return self
+
+
+class AsyncRedis(TimedRedis):
     """Async redis client for FastAPI
 
     Usage::
@@ -140,15 +159,6 @@ class AsyncRedis(RedisClient):
         if isinstance(app, str):
             kw.setdefault("host", app)
         super().__init__(**kw)
-        self._check_connection = check_connection
         if state is not None:
             # isinstance(app, FastAPI)
             state.redis = self
-
-    async def __aenter__(self) -> Self:
-        if not hasattr(self, "aclose"):
-            ensure_redis_is_installed()
-        # Check connection when app startup
-        if self._check_connection:
-            await self.ping()
-        return self
